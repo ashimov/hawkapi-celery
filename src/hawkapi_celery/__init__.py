@@ -21,7 +21,7 @@ from ._plugin import get_celery, get_task_result, init_celery, resolve_celery
 from ._tasks import compute_backoff, task
 from ._testing import CapturedTask, TaskRecorder, eager_mode, record_tasks
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "CapturedTask",

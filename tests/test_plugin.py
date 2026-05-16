@@ -57,7 +57,7 @@ def test_get_celery_500_when_not_configured() -> None:
 
     saved = _p._LAST_APP[0]
     _p._LAST_APP[0] = None
-    _p._ACTIVE_APPS.pop(id(app), None)
+    _p._ACTIVE_APPS.pop(app, None)
     try:
         client = TestClient(app)
         r = client.get("/info")

@@ -32,6 +32,11 @@ _CONTEXT_VAR: contextvars.ContextVar[dict[str, Any] | None] = contextvars.Contex
 )
 _HEADER_KEY = "hawkapi_context"
 
+# Keyed by task.request.id; tokens are popped in task_postrun. Living on a
+# module-level dict (rather than mutating ``task.request``) keeps Celery's
+# request stack immutable from our side.
+_PENDING_TOKENS: dict[str, contextvars.Token[dict[str, Any] | None]] = {}
+
 
 def current_context() -> dict[str, Any]:
     """Return the active context dict (empty if unset)."""
@@ -79,17 +84,22 @@ def attach_context_signals(celery_app: Celery) -> None:
             return
         try:
             headers = task.request.headers or {}
+            task_id = task.request.id
         except AttributeError:
             return
         ctx = headers.get(_HEADER_KEY) if isinstance(headers, dict) else None
-        if isinstance(ctx, dict):
-            task.request._hawkapi_token = _CONTEXT_VAR.set(dict(ctx))
+        if isinstance(ctx, dict) and task_id:
+            _PENDING_TOKENS[task_id] = _CONTEXT_VAR.set(dict(ctx))
 
     @task_postrun.connect(weak=False)
     def _postrun(task: Any = None, **_: Any) -> None:
         if task is None:
             return
-        token = getattr(task.request, "_hawkapi_token", None)
+        try:
+            task_id = task.request.id
+        except AttributeError:
+            return
+        token = _PENDING_TOKENS.pop(task_id, None) if task_id else None
         if token is not None:
             import contextlib
 

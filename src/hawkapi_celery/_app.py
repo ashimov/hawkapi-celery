@@ -34,6 +34,11 @@ class CeleryConfig:
 def create_celery(name: str = "hawkapi", *, config: CeleryConfig | None = None) -> Celery:
     """Build a Celery app from :class:`CeleryConfig` with sensible defaults."""
     config = config or CeleryConfig()
+    if config.task_serializer not in config.accept_content:
+        raise ValueError(
+            f"task_serializer {config.task_serializer!r} not in "
+            f"accept_content {config.accept_content!r}"
+        )
     app = Celery(name, broker=config.broker_url, backend=config.result_backend)
     app.conf.update(
         broker_url=config.broker_url,

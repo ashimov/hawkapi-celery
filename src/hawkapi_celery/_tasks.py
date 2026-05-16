@@ -37,16 +37,22 @@ def task(
     def decorator(fn: Callable[P, R]) -> Any:
         register_kwargs: dict[str, Any] = {
             "name": name or f"{fn.__module__}.{fn.__qualname__}",
-            "queue": queue,
-            "bind": bind,
-            "autoretry_for": autoretry_for,
-            "retry_backoff": retry_backoff,
-            "retry_backoff_max": retry_backoff_max,
-            "retry_jitter": retry_jitter,
-            "max_retries": max_retries,
-            **task_kwargs,
         }
-        register_kwargs = {k: v for k, v in register_kwargs.items() if v is not None}
+        if queue is not None:
+            register_kwargs["queue"] = queue
+        if bind:
+            register_kwargs["bind"] = True
+        if autoretry_for:
+            register_kwargs["autoretry_for"] = autoretry_for
+        if retry_backoff is not False:
+            register_kwargs["retry_backoff"] = retry_backoff
+        if retry_backoff_max != 600:
+            register_kwargs["retry_backoff_max"] = retry_backoff_max
+        if retry_jitter is not True:
+            register_kwargs["retry_jitter"] = retry_jitter
+        if max_retries != 3:
+            register_kwargs["max_retries"] = max_retries
+        register_kwargs.update(task_kwargs)
 
         if inspect.iscoroutinefunction(fn):
 
@@ -61,20 +67,22 @@ def task(
 
 
 def _run_coroutine(coro_fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-    """Run ``coro_fn(*args, **kwargs)`` on a private event loop."""
+    """Run ``coro_fn(*args, **kwargs)`` on a private event loop.
+
+    Raises ``RuntimeError`` if called from within an already-running event loop —
+    we never want to block the outer loop or attempt re-entry.
+    """
     try:
-        loop = asyncio.get_event_loop()
-        if loop.is_running():
-            # Nested call — bail rather than block the outer loop.
-            raise RuntimeError("cannot run coroutine task inside an active event loop")
+        running = asyncio.get_running_loop()
     except RuntimeError:
-        loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
+        running = None
+    if running is not None and running.is_running():
+        raise RuntimeError("cannot run coroutine task inside an active event loop")
+    new_loop = asyncio.new_event_loop()
     try:
-        return loop.run_until_complete(coro_fn(*args, **kwargs))
+        return new_loop.run_until_complete(coro_fn(*args, **kwargs))
     finally:
-        loop.close()
-        asyncio.set_event_loop(None)
+        new_loop.close()
 
 
 def compute_backoff(

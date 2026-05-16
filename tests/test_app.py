@@ -33,3 +33,22 @@ def test_create_celery_applies_config() -> None:
 def test_create_celery_extra_kwargs() -> None:
     app = create_celery(config=CeleryConfig(extra_kwargs={"task_acks_late": True}))
     assert app.conf.task_acks_late is True
+
+
+def test_accept_content_validation() -> None:
+    """task_serializer must be listed in accept_content; otherwise create_celery rejects it."""
+    import pytest
+
+    bad_serializer = "pickle"  # deliberately not in accept_content
+    with pytest.raises(ValueError, match="not in accept_content"):
+        create_celery(config=CeleryConfig(task_serializer=bad_serializer, accept_content=["json"]))
+
+
+def test_accept_content_validation_passes_when_consistent() -> None:
+    app = create_celery(
+        config=CeleryConfig(
+            task_serializer="json",
+            accept_content=["json", "yaml"],
+        )
+    )
+    assert app.conf.task_serializer == "json"

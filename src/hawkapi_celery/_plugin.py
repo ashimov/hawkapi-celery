@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import weakref
 from typing import Any
 
 from celery import Celery
@@ -16,8 +18,14 @@ class _StateNamespace:
     celery: Any
 
 
-_ACTIVE_APPS: dict[int, Celery] = {}
+_ACTIVE_APPS: weakref.WeakKeyDictionary[Any, Celery] = weakref.WeakKeyDictionary()
 _LAST_APP: list[Celery | None] = [None]
+
+
+def _try_remember(app: Any, celery_app: Celery) -> None:
+    # Unhashable / non-weakref-able app — skip the cache silently.
+    with contextlib.suppress(TypeError):
+        _ACTIVE_APPS[app] = celery_app
 
 
 def init_celery(
@@ -42,7 +50,7 @@ def init_celery(
     if getattr(app, "state", None) is None:
         app.state = _StateNamespace()
     app.state.celery = celery_app
-    _ACTIVE_APPS[id(app)] = celery_app
+    _try_remember(app, celery_app)
     _LAST_APP[0] = celery_app
     return celery_app
 
@@ -50,7 +58,10 @@ def init_celery(
 def resolve_celery(app: Any) -> Celery | None:
     if app is None:
         return _LAST_APP[0]
-    found = _ACTIVE_APPS.get(id(app))
+    try:
+        found = _ACTIVE_APPS.get(app)
+    except TypeError:
+        found = None
     if found is not None:
         return found
     state = getattr(app, "state", None)
