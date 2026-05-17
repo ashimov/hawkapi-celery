@@ -42,8 +42,8 @@ dev = [
 
 [project.urls]
 Homepage = "https://pypi.org/project/hawkapi-celery/"
-Repository = "https://github.com/ashimov/hawkapi-celery"
-Issues = "https://github.com/ashimov/hawkapi-celery/issues"
+Repository = "https://github.com/Hawk-API/hawkapi-celery"
+Issues = "https://github.com/Hawk-API/hawkapi-celery/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/hawkapi_celery"]

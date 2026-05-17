@@ -1,6 +1,6 @@
 # hawkapi-celery
 
-Celery integration for [HawkAPI](https://github.com/ashimov/HawkAPI). Async tasks, beat scheduler, request-context propagation, broker/worker healthchecks, and eager-mode fixtures for tests.
+Celery integration for [HawkAPI](https://github.com/Hawk-API/HawkAPI). Async tasks, beat scheduler, request-context propagation, broker/worker healthchecks, and eager-mode fixtures for tests.
 
 ## Install
 
@@ -157,7 +157,7 @@ CeleryConfig(
 ## Development
 
 ```bash
-git clone https://github.com/ashimov/hawkapi-celery.git
+git clone https://github.com/Hawk-API/hawkapi-celery.git
 cd hawkapi-celery
 uv sync --extra dev
 uv run pytest -q
