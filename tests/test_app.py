@@ -49,9 +49,7 @@ def test_extra_kwargs_cannot_reenable_pickle() -> None:
     import pytest
 
     with pytest.raises(ValueError, match="serializer settings"):
-        create_celery(
-            config=CeleryConfig(extra_kwargs={"accept_content": ["json", "pickle"]})
-        )
+        create_celery(config=CeleryConfig(extra_kwargs={"accept_content": ["json", "pickle"]}))
     with pytest.raises(ValueError, match="serializer settings"):
         create_celery(config=CeleryConfig(extra_kwargs={"task_serializer": "pickle"}))
 

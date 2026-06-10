@@ -22,8 +22,9 @@ def test_bind_context_rejects_sensitive_keys() -> None:
     import pytest
 
     for bad in ("password", "api_token", "AWS_SECRET", "x_auth", "db_credential"):
-        with pytest.raises(ValueError, match="sensitive context key"), bind_context(
-            **{bad: "leak"}
+        with (
+            pytest.raises(ValueError, match="sensitive context key"),
+            bind_context(**{bad: "leak"}),
         ):
             pass
     # Benign keys still work.
