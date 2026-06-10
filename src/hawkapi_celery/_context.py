@@ -20,6 +20,7 @@ back inside the task with :func:`current_context`.
 from __future__ import annotations
 
 import contextvars
+import re
 from collections.abc import Generator
 from contextlib import contextmanager
 from typing import Any
@@ -31,6 +32,10 @@ _CONTEXT_VAR: contextvars.ContextVar[dict[str, Any] | None] = contextvars.Contex
     "hawkapi_celery_context", default=None
 )
 _HEADER_KEY = "hawkapi_context"
+
+# Context is shipped through the broker in plaintext task headers, so refuse
+# to propagate keys that look like secrets (CWE-200).
+_SENSITIVE_KEY_RE = re.compile(r"(password|token|secret|key|auth|credential)", re.IGNORECASE)
 
 # Keyed by task.request.id; tokens are popped in task_postrun. Living on a
 # module-level dict (rather than mutating ``task.request``) keeps Celery's
@@ -46,6 +51,12 @@ def current_context() -> dict[str, Any]:
 @contextmanager
 def bind_context(**values: Any) -> Generator[None, None, None]:
     """Temporarily merge ``values`` into the active context."""
+    for name in values:
+        if _SENSITIVE_KEY_RE.search(name):
+            raise ValueError(
+                f"refusing to bind sensitive context key {name!r}; "
+                "context is shipped through the broker in plaintext"
+            )
     merged = {**(_CONTEXT_VAR.get() or {}), **values}
     token = _CONTEXT_VAR.set(merged)
     try:

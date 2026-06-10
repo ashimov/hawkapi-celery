@@ -44,6 +44,18 @@ def test_accept_content_validation() -> None:
         create_celery(config=CeleryConfig(task_serializer=bad_serializer, accept_content=["json"]))
 
 
+def test_extra_kwargs_cannot_reenable_pickle() -> None:
+    """extra_kwargs must not smuggle serializer settings past the guard (RCE via pickle)."""
+    import pytest
+
+    with pytest.raises(ValueError, match="serializer settings"):
+        create_celery(
+            config=CeleryConfig(extra_kwargs={"accept_content": ["json", "pickle"]})
+        )
+    with pytest.raises(ValueError, match="serializer settings"):
+        create_celery(config=CeleryConfig(extra_kwargs={"task_serializer": "pickle"}))
+
+
 def test_accept_content_validation_passes_when_consistent() -> None:
     app = create_celery(
         config=CeleryConfig(

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 — 2026-06-10
+
+Security hardening:
+
+- `extra_kwargs` can no longer override `accept_content` / `task_serializer` / `result_serializer`, closing a path that re-enabled pickle deserialization (CWE-502).
+- Health-check errors scrub broker-URL credentials before exposing them (CWE-532).
+- `bind_context` rejects sensitive key names so secrets are not propagated through broker task headers (CWE-201).
+
 ## 0.2.0 — 2026-05-16
 
 Security & correctness:

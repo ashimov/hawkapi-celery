@@ -18,6 +18,19 @@ def test_current_context_empty_by_default() -> None:
     assert current_context() == {}
 
 
+def test_bind_context_rejects_sensitive_keys() -> None:
+    import pytest
+
+    for bad in ("password", "api_token", "AWS_SECRET", "x_auth", "db_credential"):
+        with pytest.raises(ValueError, match="sensitive context key"), bind_context(
+            **{bad: "leak"}
+        ):
+            pass
+    # Benign keys still work.
+    with bind_context(request_id="r-1", user_id="u-1"):
+        assert current_context() == {"request_id": "r-1", "user_id": "u-1"}
+
+
 def test_bind_context_merges_and_resets() -> None:
     with bind_context(user_id="u-1"):
         ctx = current_context()

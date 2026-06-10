@@ -34,6 +34,13 @@ class CeleryConfig:
 def create_celery(name: str = "hawkapi", *, config: CeleryConfig | None = None) -> Celery:
     """Build a Celery app from :class:`CeleryConfig` with sensible defaults."""
     config = config or CeleryConfig()
+    _forbidden = {"accept_content", "task_serializer", "result_serializer"}
+    _clashing = _forbidden & config.extra_kwargs.keys()
+    if _clashing:
+        raise ValueError(
+            f"extra_kwargs may not override serializer settings {sorted(_clashing)!r}; "
+            "set them on CeleryConfig directly (pickle is rejected)"
+        )
     if config.task_serializer not in config.accept_content:
         raise ValueError(
             f"task_serializer {config.task_serializer!r} not in "

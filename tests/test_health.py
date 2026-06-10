@@ -44,3 +44,14 @@ def test_healthcheck_reports_failure_when_broker_down(monkeypatch, celery_app: C
     report = healthcheck(celery_app)
     assert report.broker_ok is False
     assert report.workers_alive == 0
+
+
+def test_healthcheck_scrubs_broker_credentials(monkeypatch, celery_app: Celery) -> None:  # type: ignore[no-untyped-def]
+    def _boom(*_: Any, **__: Any) -> bool:
+        raise RuntimeError("cannot connect to redis://:s3cret@redis.internal:6379/0")
+
+    monkeypatch.setattr("hawkapi_celery._health.check_broker", _boom)
+    report = healthcheck(celery_app)
+    assert report.broker_ok is False
+    assert "s3cret" not in report.error
+    assert "redis://***@redis.internal" in report.error

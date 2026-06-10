@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
 from celery import Celery
+
+_CRED_RE = re.compile(r"(redis|rediss|amqp|amqps)://[^@\s]*@")
+
+
+def _scrub(text: str) -> str:
+    """Strip user:password from any broker URL substrings in ``text``."""
+    return _CRED_RE.sub(r"\1://***@", text)
 
 
 @dataclass(slots=True)
@@ -50,7 +58,7 @@ def healthcheck(celery_app: Celery, *, timeout: float = 5.0) -> HealthReport:
             workers=workers,
         )
     except Exception as exc:
-        return HealthReport(broker_ok=False, workers_alive=0, error=str(exc))
+        return HealthReport(broker_ok=False, workers_alive=0, error=_scrub(str(exc)))
 
 
 __all__ = ["HealthReport", "check_broker", "check_workers", "healthcheck"]
