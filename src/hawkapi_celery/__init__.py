@@ -7,6 +7,8 @@ for testing.
 
 from __future__ import annotations
 
+from importlib.metadata import PackageNotFoundError, version
+
 from ._app import CeleryConfig, create_celery
 from ._beat import Periodic, add_periodic, crontab, every, every_seconds
 from ._context import (
@@ -21,7 +23,10 @@ from ._plugin import get_celery, get_task_result, init_celery, resolve_celery
 from ._tasks import compute_backoff, task
 from ._testing import CapturedTask, TaskRecorder, eager_mode, record_tasks
 
-__version__ = "0.2.0"
+try:
+    __version__ = version("hawkapi-celery")
+except PackageNotFoundError:  # pragma: no cover - running from a source tree without install
+    __version__ = "0.0.0"
 
 __all__ = [
     "CapturedTask",
